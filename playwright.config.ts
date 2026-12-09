@@ -4,8 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Load PORT from .env.local if it exists.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-// The dev server port: PORT if set, else 3000.
-const baseURL = `http://localhost:${process.env.PORT ?? 3000}`;
+// The dev server port: PORT if set, else 5173.
+const baseURL = `http://localhost:${process.env.PORT ?? 5173}`;
 
 export default defineConfig({
   testDir: "tests",

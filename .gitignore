@@ -16,6 +16,11 @@ next-env.d.ts
 *.tsbuildinfo
 *.local
 
+# Environment files with secrets
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

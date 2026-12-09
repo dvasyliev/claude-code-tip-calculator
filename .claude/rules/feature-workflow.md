@@ -24,8 +24,6 @@ Use `superpowers:test-driven-development`: write the tests, watch them fail with
 
 With the `playwright-cli` skill, drive the feature on the running dev server and confirm the `- expect:` outcomes.
 
-Then measure each page the feature touches as `performance.md` says (time cold and warm, HTML size, cards sent), and give the before and after numbers in the final message.
-
 ### Screenshots
 
 Every screenshot stays in the conversation and is re-read on every later turn, so take few and small ones.

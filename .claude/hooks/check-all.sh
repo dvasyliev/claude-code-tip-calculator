@@ -62,7 +62,7 @@ run test npm run -s test
 # Dead code: no unused files, exports or dependencies (knip).
 run knip npm run -s knip
 
-# Copy-paste: no duplicated code in app, lib, scripts (jscpd).
+# Copy-paste: no duplicated code in src (jscpd).
 run dupes npm run -s dupes
 
 # Red: send Claude back to fix. Green: remember it, so the same code is not checked again.

@@ -1,4 +1,4 @@
-import { Field } from "../field/field";
+import { Field } from "@/components/field/field";
 import styles from "./computed-field.module.css";
 import type { ComputedFieldProps } from "./computed-field.types";
 

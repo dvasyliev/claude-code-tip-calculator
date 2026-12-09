@@ -60,11 +60,6 @@ Each entry: symptom, causes, and a check you can run yourself.
 
 - SessionStart matcher has no `clear`. Check: the matcher in `.claude/settings.json`.
 
-## Context7 is not used
-
-- Server is not connected. Check: `claude mcp list`.
-- Rule is unclear. Fix: a direct trigger in `.claude/rules/context7.md`.
-
 ## A command asks for permission it should not need
 
 - Allow pattern does not match the exact command. Check: `permissions.allow` in `.claude/settings.json`.

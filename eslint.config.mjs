@@ -41,27 +41,22 @@ const eslintConfig = defineConfig([
     },
   },
   // File placement (.claude/rules/structure.md): defines the project folders and bans `../` imports. Shared code is imported through
-  // `@/`, never `../`. A route folder is private to its route: other routes,
-  // shared components and lib/ may not import from it. lib/ imports nothing
-  // from app/.
+  // `@/`, never `../`. A route folder is private to its route: other routes
+  // and shared components may not import from it.
   {
-    files: ["app/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}"],
     plugins: { boundaries },
     settings: {
       "boundaries/elements": [
         // shared: components used by more than one page.
-        { type: "shared", pattern: "app/components", partialMatch: false },
-        // api: the server endpoints.
-        { type: "api", pattern: "app/api", partialMatch: false },
+        { type: "shared", pattern: "src/components", partialMatch: false },
         // route: one page and all the code that only it uses.
         {
           type: "route",
-          pattern: "app/*",
+          pattern: "src/app/*",
           capture: ["route"],
           partialMatch: false,
         },
-        // lib: plain helper logic with no UI and no pages.
-        { type: "lib", pattern: "lib", partialMatch: false },
       ],
     },
     rules: {
@@ -81,7 +76,7 @@ const eslintConfig = defineConfig([
   },
   // Enforces who may import from whom between these folders. Tests may import whatever they test.
   {
-    files: ["app/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.spec.{ts,tsx}"],
     rules: {
       "boundaries/dependencies": [
@@ -92,19 +87,8 @@ const eslintConfig = defineConfig([
             // Why: a route's code is private. Changing or deleting one page must not break other pages.
             // If code is needed in two places, it moves to shared components.
             {
-              from: {
-                element: { types: { anyOf: ["route", "shared", "lib"] } },
-              },
+              from: { element: { types: { anyOf: ["route", "shared"] } } },
               disallow: { to: { element: { type: "route" } } },
-            },
-            // Why: lib is plain helper logic with no UI or pages, so it stays reusable and testable and there are no import loops.
-            {
-              from: { element: { type: "lib" } },
-              disallow: {
-                to: {
-                  element: { types: { anyOf: ["shared", "api", "route"] } },
-                },
-              },
             },
           ],
         },

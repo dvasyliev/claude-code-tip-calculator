@@ -1,4 +1,4 @@
-import { Field } from "../field/field";
+import { Field } from "@/components/field/field";
 import styles from "./field-input.module.css";
 import type { FieldInputProps } from "./field-input.types";
 
