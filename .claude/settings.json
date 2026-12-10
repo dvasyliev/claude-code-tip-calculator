@@ -5,7 +5,12 @@
       "Bash(npm run test*)",
       "Bash(npm run build*)"
     ],
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./dist/**)"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./dist/**)",
+      "Read(./secrets/**)"
+    ],
     "ask": ["Bash(git push*)"],
     "defaultMode": "acceptEdits"
   },
