@@ -1,6 +1,15 @@
 schema: spec-driven
 skillsScope: project
 
+context: |
+  Stack: Next.js (App Router), React, TypeScript, Zod
+  Unit tests: Vitest with Testing Library, next to the code
+  End-to-end tests: Playwright, in tests/<feature>/
+
+rules:
+  specs:
+    - Never write file names, class names or pixel values
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
