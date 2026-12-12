@@ -15,6 +15,8 @@ operations:
       - Never use superpowers:subagent-driven-development.
 
 rules:
+  proposal:
+    - End proposal.md with a ## Out of scope list. It names what the change does not do.
   tasks:
     - Invoke superpowers:writing-plans to write tasks.md in the OpenSpec task format.
     - tasks.md is the only plan. Write no other plan file.
@@ -39,7 +41,7 @@ rules:
 #     proposal:
 #       - Keep proposals under 500 words
 #       - Always state what is out of scope
-#     tasks:
+#
 #       - Break tasks into chunks of max 2 hours
 
 # Per-operation guidance (optional)
