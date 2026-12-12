@@ -33,7 +33,7 @@ The page lives in `src/app/page.tsx` (client component) with `src/app/layout.tsx
 
 ## Documentation
 
-- **`docs/`** holds the spec for each feature (`01`–`14`) and `00-architecture.md` with the shared plan (implementation order and older plans written before the switch to TMDB lists). Read the matching doc before building a feature; it is the spec step 1 of `feature-workflow.md` starts from.
+- **`openspec/specs/`** holds the spec of each feature. Read the matching spec before you build the feature.
 
 ## Commits
 

@@ -7,6 +7,11 @@ context: |
   End-to-end tests: Playwright, in tests/<feature>/
 
 rules:
+  tasks:
+    - Invoke superpowers:writing-plans to write tasks.md in the OpenSpec task format.
+    - tasks.md is the only plan. Write no other plan file.
+    - Map every scenario to a named test in tasks.md.
+    - After saving tasks.md, stop. Do not offer to execute the plan.
   specs:
     - Never write file names, class names or pixel values
 

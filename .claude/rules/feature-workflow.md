@@ -9,12 +9,14 @@ Start from the feature's spec, if the project keeps one (CLAUDE.md says where). 
 Then decide what the request needs:
 
 - **Intent unclear** (vague or garbled request, several readings): ask with `AskUserQuestion` before anything else, as many questions as it takes, with a recommended option first. Never ask what the code or existing patterns already answer.
-- **Intent clear, but a real design choice is open:** use `superpowers:brainstorming`.
+- **Intent clear, but a real design choice is open:** run `/openspec-explore`.
 - **Intent and design both clear:** go straight to step 2.
 
-## 2. Plan
+## 2. Propose
 
-Use `superpowers:writing-plans`. List each scenario's user steps with the expected outcome on `- expect:` lines.
+Run `/openspec-propose <name>`. It writes the proposal, specs, design and tasks. List each scenario's user steps with the expected outcome on `- expect:` lines.
+
+Then stop and wait for the author to review the proposal.
 
 ## 3. Unit tests first
 
