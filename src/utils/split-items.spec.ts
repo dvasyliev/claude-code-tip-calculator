@@ -49,6 +49,12 @@ describe("splitItems", () => {
     ).toEqual([3333334, 3333333, 3333333]);
   });
 
+  it("divides an item nobody shares between everyone", () => {
+    expect(splitItems([{ name: "", price: "10.00", sharedBy: [] }], 3)).toEqual(
+      [334, 333, 333],
+    );
+  });
+
   it("returns zeros for an empty list", () => {
     expect(splitItems([], 3)).toEqual([0, 0, 0]);
   });

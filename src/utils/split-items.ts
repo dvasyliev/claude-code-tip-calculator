@@ -7,7 +7,11 @@ export function splitItems(items: ItemList, people: number): number[] {
 
   for (const item of items) {
     const cents = Math.round((parseFloat(item.price) || 0) * 100);
-    const sharers = [...item.sharedBy].sort((a, b) => a - b);
+    // An item nobody shares is divided between everyone.
+    const sharers =
+      item.sharedBy.length === 0
+        ? Array.from({ length: people }, (_, i) => i + 1)
+        : [...item.sharedBy].sort((a, b) => a - b);
     const each = Math.floor(cents / sharers.length);
     const remainder = cents - each * sharers.length;
 

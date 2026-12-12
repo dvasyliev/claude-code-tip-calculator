@@ -102,8 +102,8 @@ describe("itemListSchema", () => {
     expect(ok([item({ price: "100001" })])).toBe(false));
   it("rejects a price with letters", () =>
     expect(ok([item({ price: "abc" })])).toBe(false));
-  it("rejects an item nobody shares", () =>
-    expect(ok([item({ sharedBy: [] })])).toBe(false));
+  it("accepts an item nobody shares", () =>
+    expect(ok([item({ sharedBy: [] })])).toBe(true));
   it("rejects a name of 41 characters", () =>
     expect(ok([item({ name: "a".repeat(41) })])).toBe(false));
   it("accepts a name of 40 characters", () =>

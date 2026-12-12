@@ -14,7 +14,7 @@ export const itemListSchema = z
     z.object({
       name: z.string().max(40),
       price: priceSchema,
-      sharedBy: z.array(z.number().int().min(1).max(50)).min(1),
+      sharedBy: z.array(z.number().int().min(1).max(50)),
     }),
   )
   .max(50);
