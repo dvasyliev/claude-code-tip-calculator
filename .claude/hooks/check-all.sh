@@ -20,7 +20,7 @@ if ! $force; then
 fi
 
 # Skip the checks if the code did not change or already passed in this exact state.
-watch=(. ":(exclude)*.md")
+watch=(. ":(exclude)docs")
 state=$({
   git rev-parse HEAD
   git diff HEAD -- "${watch[@]}" 2>/dev/null
@@ -65,6 +65,17 @@ run knip npm run -s knip
 # Copy-paste: no duplicated code in src (jscpd).
 run dupes npm run -s dupes
 
+# Specs: every spec and change under openspec/ is valid
+if command -v openspec >/dev/null 2>&1; then
+  run specs openspec validate --all --strict --no-interactive
+else
+  failed+="== specs failed ==
+openspec is not installed: npm install -g @fission-ai/openspec
+
+"
+fi
+
+# (strict mode turns warnings into errors).
 # Red: send Claude back to fix. Green: remember it, so the same code is not checked again.
 if [ -n "$failed" ]; then
   echo "Checks are red. Fix them before finishing:" >&2
