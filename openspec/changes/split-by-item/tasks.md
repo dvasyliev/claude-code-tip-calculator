@@ -32,15 +32,15 @@
 
 ## 1. Item list schema
 
-- [ ] 1.1 Add `itemListSchema` to `src/utils/validation.ts` and export `ItemList`. Verify: `npx vitest run src/utils/validation.spec.ts` passes the new `itemListSchema` tests.
+- [x] 1.1 Add `itemListSchema` to `src/utils/validation.ts` and export `ItemList`. Verify: `npx vitest run src/utils/validation.spec.ts` passes the new `itemListSchema` tests.
   - Test first, in `src/utils/validation.spec.ts`, under `describe("itemListSchema")`: accepts `[]`; accepts `{ name: "Pizza", price: "30.00", sharedBy: [1, 2] }`; rejects price `"1.555"`, `"100001"`, `"abc"`; rejects `sharedBy: []`; rejects a name of 41 characters; rejects 51 items; accepts price `""` and `"."` (they are half-typed input).
   - Signature: `export const itemListSchema: z.ZodArray<...>` and `export type ItemList = z.infer<typeof itemListSchema>`, an array of `{ name: string; price: string; sharedBy: number[] }` where each `sharedBy` entry is an integer from 1 to 50.
   - Reuse the bill regex and the 100000 limit by pulling them into one shared constant instead of copying them.
-- [ ] 1.2 Add `items: itemListSchema` to `tipFormSchema` so `TipForm` carries the list. Verify: `npx tsc --noEmit` has no new errors and `npx vitest run src/utils/validation.spec.ts` still passes.
+- [x] 1.2 Add `items: itemListSchema` to `tipFormSchema` so `TipForm` carries the list. Verify: `npx tsc --noEmit` has no new errors and `npx vitest run src/utils/validation.spec.ts` still passes.
 
 ## 2. Split function
 
-- [ ] 2.1 Create `src/utils/split-items.ts` with `splitItems(items: ItemList, people: number): number[]`, which returns cents owed per person, index 0 is Person 1. Verify: `npx vitest run src/utils/split-items.spec.ts` passes.
+- [x] 2.1 Create `src/utils/split-items.ts` with `splitItems(items: ItemList, people: number): number[]`, which returns cents owed per person, index 0 is Person 1. Verify: `npx vitest run src/utils/split-items.spec.ts` passes.
   - Test first, in `src/utils/split-items.spec.ts`, `describe("splitItems")`:
     - `divides 10.00 between three people as 3.34, 3.33, 3.33`: `splitItems([{ name: "", price: "10.00", sharedBy: [1, 2, 3] }], 3)` equals `[334, 333, 333]`.
     - `gives the extra cent to the first person`: price `"0.05"` shared by `[1, 2]` gives `[3, 2]`.
@@ -50,15 +50,15 @@
     - `adds up exactly for a very large price`: `"100000.00"` shared by 3 gives `[3333334, 3333333, 3333333]`.
     - `returns zeros for an empty list`.
   - Implement by converting each price with `Math.round((parseFloat(price) || 0) * 100)`, then `floor(cents / n)` for each sharer and the remainder added to `sharedBy[0]`'s share after sorting `sharedBy` ascending.
-- [ ] 2.2 Add `withTip(shares: number[], tip: number): number[]` to `src/utils/split-items.ts`, returning `Math.round(share * (100 + tip) / 100)` per person. Verify: `npx vitest run src/utils/split-items.spec.ts` passes.
+- [x] 2.2 Add `withTip(shares: number[], tip: number): number[]` to `src/utils/split-items.ts`, returning `Math.round(share * (100 + tip) / 100)` per person. Verify: `npx vitest run src/utils/split-items.spec.ts` passes.
   - Test first, `describe("withTip")`: `applies the tip to each person's share`: `withTip([2000, 1000], 10)` equals `[2200, 1100]`; `leaves shares alone at tip 0`.
 
 ## 3. Form in the page
 
-- [ ] 3.1 Let a history entry carry items. In `src/app/history/history.types.ts` add `items?: ItemList` to `HistoryEntry`. Verify: `npx vitest run src/app/history` passes.
+- [x] 3.1 Let a history entry carry items. In `src/app/history/history.types.ts` add `items?: ItemList` to `HistoryEntry`. Verify: `npx vitest run src/app/history` passes.
   - Test first: in `src/app/history/use-history.spec.ts`, `keeps an entry with items after a reload` (add, then a fresh `renderHook` returns the same entry including `items`) and `loads an entry whose items are damaged as an entry without items` (stored `items: "oops"` loads the entry with its four numbers and no `items`). In `src/app/history/history-list.spec.tsx`, `lists an entry without items as before` and `lists an entry with items with the same text` (both read `Bill 20.00 · Tip 10% · 1 person · 22.00 each` style text).
   - In `src/app/history/use-history.ts`, when parsing, keep `items` only if `itemListSchema.safeParse` accepts it; otherwise drop it. The four-number check stays as it is.
-- [ ] 3.2 Build the item list in `src/app/page.tsx`. Verify: `npx vitest run src/app/page.spec.tsx -t "split by item"` passes.
+- [x] 3.2 Build the item list in `src/app/page.tsx`. Verify: `npx vitest run src/app/page.spec.tsx -t "split by item"` passes.
   - Test first, new `describe("App – split by item")` in `src/app/page.spec.tsx`:
     - `shows the empty message, no totals and a disabled Save` (open the split section: text `Add an item to split the bill`, no `Person 1 owes`, Save disabled).
     - `adding the first item hides the message, shows the totals and enables Save`.
@@ -71,7 +71,7 @@
     - `shows an item shared by three with the extra cent first`: 3 people, item 10, 3.34 / 3.33 / 3.33.
     - `lowering the people count removes missing people from items`: 3 people, item shared by all, set people to 2, item shows only Person 1 and Person 2; an item shared only by Person 3 goes back to Person 1 and Person 2.
   - Implement: `useFieldArray({ control, name: "items" })`, rows with `key={field.id}`, plain inputs labelled `Item name` and `Item price` (price filtered with `itemListSchema` keystroke rules and normalised on blur with `billValueSchema`), `Person N` checkboxes, `Remove item`, and an `Add item` button that appends `{ name: "", price: "0.00", sharedBy: [1..people] }`. Default values are `{ ...DEFAULTS, items: [] }`. While the split section is open, render the bill as `ComputedField` `Bill` showing the item sum in place of the Bill input, feed that sum to `useTipCalculator`, replace "Tip per person" and "Total per person" with one `ComputedField` `Person N owes` per person from `withTip(splitItems(items, people), tip)`, and show the empty message and no totals when `items.length === 0`.
-- [ ] 3.3 Save and Reset. Verify: `npx vitest run src/app/page.spec.tsx -t "split by item"` passes.
+- [x] 3.3 Save and Reset. Verify: `npx vitest run src/app/page.spec.tsx -t "split by item"` passes.
   - Test first, in the same `describe`:
     - `saves the items with the entry`: tip 15, 2 people, item 30 shared by both, item 20 for Person 1 only, Save; the list item reads `Bill 50.00 · Tip 15% · 2 people · 28.75 each` and the stored entry has 2 items.
     - `keeps the saved entry with items after a remount`.
@@ -80,14 +80,14 @@
 
 ## 4. Update the old tests
 
-- [ ] 4.1 Update the old unit tests that describe the equal split. Verify: `npx vitest run src/app/page.spec.tsx src/utils` passes.
+- [x] 4.1 Update the old unit tests that describe the equal split. Verify: `npx vitest run src/app/page.spec.tsx src/utils` passes.
   - `src/app/page.spec.tsx`: in `describe("App – split section toggle")`, `shows per-person fields when open` now expects the empty message and no `Person 1 owes`; rewrite `describe("App – per-person calculations")` to add one item for everyone and check the `Person N owes` values: bill 100 / tip 10 / 2 people gives 55.00 each, bill 100 / tip 10 / 4 people gives 27.50 each, bill 75 / tip 15 / 3 people gives 28.75 each; in `describe("App – history")`, `Save adds the current calculation` adds an item of 50 shared by both before Save.
   - `src/utils/validation.spec.ts`: check the `isValid` helper still compiles with `items` in the schema shape; change nothing else if it does.
-- [ ] 4.2 Update the old end-to-end specs that open the split section. Verify: `npx playwright test tests/tip-calculator/split-bill.spec.ts tests/tip-calculator/reset.spec.ts tests/history/save-and-reload.spec.ts` passes.
+- [x] 4.2 Update the old end-to-end specs that open the split section. Verify: `npx playwright test tests/tip-calculator/split-bill.spec.ts tests/tip-calculator/reset.spec.ts tests/history/save-and-reload.spec.ts` passes.
   - `tests/tip-calculator/split-bill.spec.ts`: add an item of 100 for 4 people and expect `Person 1 owes` 30.00 with tip 20.
   - `tests/history/save-and-reload.spec.ts`: add an item of 50 shared by 2 people before Save so the entry still reads `Bill 50.00 · Tip 15% · 2 people · 28.75 each`.
   - `tests/tip-calculator/reset.spec.ts`: keep as is if `Number of people` is still hidden after Reset.
-- [ ] 4.3 Verify nothing else broke. Run `npm run test:run`, `npm run lint` and `npm run build`; all three finish without errors.
+- [x] 4.3 Verify nothing else broke. Run `npm run test:run`, `npm run lint` and `npm run build`; all three finish without errors.
 
 ## Scenario map
 

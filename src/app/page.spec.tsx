@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./page";
+import { HISTORY_KEY } from "./history/use-history";
+import type { HistoryEntry } from "./history/history.types";
 
 function setup() {
   const user = userEvent.setup();
@@ -192,11 +194,13 @@ describe("App – split section toggle", () => {
     expect(screen.queryByText("Number of people")).not.toBeInTheDocument();
   });
 
-  it("shows per-person fields when open", async () => {
+  it("shows the empty message and no per-person amounts when open", async () => {
     const { user } = setup();
     await user.click(screen.getByText("Are you splitting the bill?"));
-    expect(screen.getByText("Tip per person")).toBeInTheDocument();
-    expect(screen.getByText("Total per person")).toBeInTheDocument();
+    expect(
+      screen.getByText("Add an item to split the bill"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Person 1 owes")).not.toBeInTheDocument();
   });
 });
 
@@ -261,14 +265,10 @@ describe("App – Number of people", () => {
 });
 
 describe("App – per-person calculations", () => {
+  // One item for everyone, so the split is equal.
   async function setupWithValues(bill: string, tip: string, people: string) {
     const user = userEvent.setup();
     render(<App />);
-
-    const billInput = getBillInput();
-    await user.clear(billInput);
-    await user.type(billInput, bill);
-    await user.tab();
 
     const tipInput = getTipInput();
     await user.clear(tipInput);
@@ -282,25 +282,249 @@ describe("App – per-person calculations", () => {
     await user.type(peopleInput, people);
     await user.tab();
 
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    const price = screen.getByLabelText("Item price");
+    await user.clear(price);
+    await user.type(price, bill);
+    await user.tab();
+
     return { user };
   }
 
-  it("bill 100, tip 10%, 2 people → tip/person 5.00, total/person 55.00", async () => {
+  it("bill 100, tip 10%, 2 people → each owes 55.00", async () => {
     await setupWithValues("100", "10", "2");
-    expect(getComputedValue("Tip per person").textContent).toBe("5.00");
-    expect(getComputedValue("Total per person").textContent).toBe("55.00");
+    expect(getComputedValue("Person 1 owes").textContent).toBe("55.00");
+    expect(getComputedValue("Person 2 owes").textContent).toBe("55.00");
   });
 
-  it("bill 100, tip 10%, 4 people → tip/person 2.50, total/person 27.50", async () => {
+  it("bill 100, tip 10%, 4 people → each owes 27.50", async () => {
     await setupWithValues("100", "10", "4");
-    expect(getComputedValue("Tip per person").textContent).toBe("2.50");
-    expect(getComputedValue("Total per person").textContent).toBe("27.50");
+    expect(getComputedValue("Person 1 owes").textContent).toBe("27.50");
+    expect(getComputedValue("Person 4 owes").textContent).toBe("27.50");
   });
 
-  it("bill 75, tip 15%, 3 people → tip/person 3.75, total/person 28.75", async () => {
+  it("bill 75, tip 15%, 3 people → each owes 28.75", async () => {
     await setupWithValues("75", "15", "3");
-    expect(getComputedValue("Tip per person").textContent).toBe("3.75");
-    expect(getComputedValue("Total per person").textContent).toBe("28.75");
+    expect(getComputedValue("Person 1 owes").textContent).toBe("28.75");
+    expect(getComputedValue("Person 3 owes").textContent).toBe("28.75");
+  });
+});
+
+describe("App – split by item", () => {
+  const EMPTY_MESSAGE = "Add an item to split the bill";
+  beforeEach(() => localStorage.clear());
+  type User = ReturnType<typeof userEvent.setup>;
+
+  async function openSplit(user: User) {
+    await user.click(screen.getByText("Are you splitting the bill?"));
+  }
+
+  async function addItem(user: User) {
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+  }
+
+  function itemRow(n: number) {
+    return screen.getByRole("group", { name: `Item ${n}` });
+  }
+
+  async function fillItem(
+    user: User,
+    n: number,
+    name: string | null,
+    price: string,
+  ) {
+    const row = within(itemRow(n));
+    if (name) {
+      await user.clear(row.getByLabelText("Item name"));
+      await user.type(row.getByLabelText("Item name"), name);
+    }
+    await user.clear(row.getByLabelText("Item price"));
+    await user.type(row.getByLabelText("Item price"), price);
+  }
+
+  async function setPeople(user: User, people: string) {
+    const input = getInputByLabel("Number of people");
+    await user.clear(input);
+    await user.type(input, people);
+    await user.tab();
+  }
+
+  async function setTip(user: User, tip: string) {
+    const input = getTipInput();
+    await user.clear(input);
+    await user.type(input, tip);
+    await user.tab();
+  }
+
+  function sharer(n: number, person: number) {
+    return within(itemRow(n)).getByRole("checkbox", {
+      name: `Person ${person}`,
+    });
+  }
+
+  it("shows the empty message, no totals and a disabled Save", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    expect(screen.getByText(EMPTY_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText("Person 1 owes")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("adding the first item hides the message, shows the totals and enables Save", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    expect(screen.queryByText(EMPTY_MESSAGE)).not.toBeInTheDocument();
+    expect(screen.getByText("Person 1 owes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("removing the last item brings the message back and disables Save", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await user.click(screen.getByRole("button", { name: "Remove item" }));
+    expect(screen.getByText(EMPTY_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("adds an item shared by everyone and shows the bill", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await fillItem(user, 1, "Pizza", "30");
+    expect(sharer(1, 1)).toBeChecked();
+    expect(sharer(1, 2)).toBeChecked();
+    expect(getComputedValue("Bill").textContent).toBe("30.00");
+  });
+
+  it("removes an item and keeps the other", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await addItem(user);
+    await addItem(user);
+    await fillItem(user, 1, "A", "1");
+    await fillItem(user, 2, "B", "2");
+    await fillItem(user, 3, "C", "3");
+    await user.click(
+      within(itemRow(2)).getByRole("button", { name: "Remove item" }),
+    );
+    expect(within(itemRow(1)).getByLabelText("Item name")).toHaveValue("A");
+    expect(within(itemRow(1)).getByLabelText("Item price")).toHaveValue("1.00");
+    expect(within(itemRow(2)).getByLabelText("Item name")).toHaveValue("C");
+    expect(within(itemRow(2)).getByLabelText("Item price")).toHaveValue("3.00");
+  });
+
+  it("does not remove the last person from an item", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await user.click(sharer(1, 2));
+    expect(sharer(1, 2)).not.toBeChecked();
+    await user.click(sharer(1, 1));
+    expect(sharer(1, 1)).toBeChecked();
+  });
+
+  it("shows what each person owes with the tip", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await setTip(user, "10");
+    await addItem(user);
+    await fillItem(user, 1, null, "20");
+    await user.click(sharer(1, 2));
+    await addItem(user);
+    await fillItem(user, 2, null, "10");
+    await user.click(sharer(2, 1));
+    expect(getComputedValue("Person 1 owes").textContent).toBe("22.00");
+    expect(getComputedValue("Person 2 owes").textContent).toBe("11.00");
+  });
+
+  it("shows shares of several items added up", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await fillItem(user, 1, null, "10");
+    await addItem(user);
+    await fillItem(user, 2, null, "4");
+    await user.click(sharer(2, 1));
+    expect(getComputedValue("Person 1 owes").textContent).toBe("5.00");
+    expect(getComputedValue("Person 2 owes").textContent).toBe("9.00");
+  });
+
+  it("shows an item shared by three with the extra cent first", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await setPeople(user, "3");
+    await addItem(user);
+    await fillItem(user, 1, null, "10");
+    expect(getComputedValue("Person 1 owes").textContent).toBe("3.34");
+    expect(getComputedValue("Person 2 owes").textContent).toBe("3.33");
+    expect(getComputedValue("Person 3 owes").textContent).toBe("3.33");
+  });
+
+  async function buildFiftyDollarSplit(user: User) {
+    await openSplit(user);
+    await setTip(user, "15");
+    await addItem(user);
+    await fillItem(user, 1, "Pizza", "30");
+    await addItem(user);
+    await fillItem(user, 2, "Wine", "20");
+    await user.click(sharer(2, 2));
+  }
+
+  it("saves the items with the entry", async () => {
+    const { user } = setup();
+    await buildFiftyDollarSplit(user);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Bill 50.00 · Tip 15% · 2 people · 28.75 each",
+    );
+    const stored = JSON.parse(
+      localStorage.getItem(HISTORY_KEY) ?? "[]",
+    ) as HistoryEntry[];
+    expect(stored[0].items).toHaveLength(2);
+  });
+
+  it("keeps the saved entry with items after a remount", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+    await buildFiftyDollarSplit(user);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    unmount();
+    render(<App />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Bill 50.00 · Tip 15% · 2 people · 28.75 each",
+    );
+  });
+
+  it("Reset empties the item list", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await addItem(user);
+    await user.click(screen.getByRole("button", { name: /reset/i }));
+    await openSplit(user);
+    expect(screen.getByText(EMPTY_MESSAGE)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: /Item/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lowering the people count removes missing people from items", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await setPeople(user, "3");
+    await addItem(user);
+    await addItem(user);
+    await user.click(sharer(2, 1));
+    await user.click(sharer(2, 2));
+    await setPeople(user, "2");
+    for (const n of [1, 2]) {
+      expect(within(itemRow(n)).getAllByRole("checkbox")).toHaveLength(2);
+      expect(sharer(n, 1)).toBeChecked();
+      expect(sharer(n, 2)).toBeChecked();
+    }
   });
 });
 
@@ -322,7 +546,8 @@ describe("App – Reset button", () => {
 
     await user.click(screen.getByRole("button", { name: /reset/i }));
 
-    expect(bill).toHaveValue("0.00");
+    // Opening the split section replaced the Bill input; Reset brings back a new one.
+    expect(getBillInput()).toHaveValue("0.00");
     expect(tip).toHaveValue(0);
     expect(getComputedValue("Tip amount").textContent).toBe("0.00");
     expect(getComputedValue("Total").textContent).toBe("0.00");
@@ -405,6 +630,10 @@ describe("App – history", () => {
     const { user } = setup();
     await enterBill(user);
     await user.click(screen.getByText("Are you splitting the bill?"));
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    const price = screen.getByLabelText("Item price");
+    await user.clear(price);
+    await user.type(price, "50");
     await user.click(screen.getByRole("button", { name: "Save" }));
     const item = screen.getByRole("listitem");
     expect(item).toHaveTextContent("50.00");

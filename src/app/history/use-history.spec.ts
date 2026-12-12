@@ -65,6 +65,27 @@ describe("useHistory", () => {
     },
   );
 
+  it("keeps an entry with items after a reload", () => {
+    const withItems: HistoryEntry = {
+      ...e1,
+      items: [{ name: "Pizza", price: "30.00", sharedBy: [1, 2] }],
+    };
+    const first = renderHook(() => useHistory());
+    act(() => first.result.current.add(withItems));
+    first.unmount();
+    const { result } = renderHook(() => useHistory());
+    expect(result.current.entries).toEqual([withItems]);
+  });
+
+  it("loads an entry whose items are damaged as an entry without items", () => {
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify([{ ...e1, items: "oops" }]),
+    );
+    const { result } = renderHook(() => useHistory());
+    expect(result.current.entries).toEqual([e1]);
+  });
+
   it("survives a throwing setItem", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");

@@ -42,6 +42,25 @@ describe("HistoryList", () => {
     expect(screen.getByRole("listitem")).toHaveTextContent("1 person");
   });
 
+  it("lists an entry without items as before", () => {
+    render(<HistoryList entries={[e2]} onClear={vi.fn()} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Bill 20.00 · Tip 10% · 1 person · 22.00 each",
+    );
+  });
+
+  it("lists an entry with items with the same text", () => {
+    const withItems: HistoryEntry = {
+      ...e2,
+      items: [{ name: "Pizza", price: "20.00", sharedBy: [1] }],
+    };
+    render(<HistoryList entries={[withItems]} onClear={vi.fn()} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Bill 20.00 · Tip 10% · 1 person · 22.00 each",
+    );
+    expect(screen.queryByText(/Pizza/)).not.toBeInTheDocument();
+  });
+
   it("Clear calls onClear", async () => {
     const onClear = vi.fn();
     render(<HistoryList entries={[e1]} onClear={onClear} />);

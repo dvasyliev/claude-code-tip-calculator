@@ -15,6 +15,9 @@ test("saved calculations stay after a reload", async ({ page }) => {
   await page
     .getByRole("button", { name: "Are you splitting the bill?" })
     .click();
+  await page.getByRole("button", { name: "Add item" }).click();
+  await page.getByLabel("Item price").fill("50");
+  await page.getByLabel("Item price").blur();
   await page.getByRole("button", { name: "Save" }).click();
 
   const items = [

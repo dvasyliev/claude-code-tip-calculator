@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { itemListSchema } from "@/utils/validation";
 import type { HistoryEntry } from "./history.types";
 
 export const HISTORY_KEY = "tip-calculator-history";
@@ -18,10 +19,19 @@ function isEntry(value: unknown): value is HistoryEntry {
   );
 }
 
+// Items are extra data: damaged items are dropped, the entry itself stays.
+function withValidItems(entry: HistoryEntry): HistoryEntry {
+  const { items, ...rest } = entry;
+  const result = itemListSchema.safeParse(items);
+  return result.success ? { ...rest, items: result.data } : rest;
+}
+
 function parse(value: string | null): HistoryEntry[] {
   try {
     const parsed: unknown = JSON.parse(value ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isEntry) : EMPTY;
+    return Array.isArray(parsed)
+      ? parsed.filter(isEntry).map(withValidItems)
+      : EMPTY;
   } catch {
     return EMPTY;
   }

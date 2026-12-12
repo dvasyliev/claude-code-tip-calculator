@@ -4,6 +4,7 @@ import {
   billValueSchema,
   tipValueSchema,
   peopleValueSchema,
+  itemListSchema,
 } from "./validation";
 
 const isValid = (name: keyof typeof tipFormSchema.shape, v: string) =>
@@ -80,6 +81,45 @@ describe("people input schema", () => {
   it("rejects above 50", () => expect(isValid("people", "51")).toBe(false));
   it("rejects decimals", () => expect(isValid("people", "1.5")).toBe(false));
   it("rejects letters", () => expect(isValid("people", "abc")).toBe(false));
+});
+
+describe("itemListSchema", () => {
+  const item = (
+    over: Partial<{ name: string; price: string; sharedBy: number[] }> = {},
+  ) => ({
+    name: "Pizza",
+    price: "30.00",
+    sharedBy: [1, 2],
+    ...over,
+  });
+  const ok = (v: unknown) => itemListSchema.safeParse(v).success;
+
+  it("accepts an empty list", () => expect(ok([])).toBe(true));
+  it("accepts a valid item", () => expect(ok([item()])).toBe(true));
+  it("rejects a price with 3 decimal places", () =>
+    expect(ok([item({ price: "1.555" })])).toBe(false));
+  it("rejects a price above 100000", () =>
+    expect(ok([item({ price: "100001" })])).toBe(false));
+  it("rejects a price with letters", () =>
+    expect(ok([item({ price: "abc" })])).toBe(false));
+  it("rejects an item nobody shares", () =>
+    expect(ok([item({ sharedBy: [] })])).toBe(false));
+  it("rejects a name of 41 characters", () =>
+    expect(ok([item({ name: "a".repeat(41) })])).toBe(false));
+  it("accepts a name of 40 characters", () =>
+    expect(ok([item({ name: "a".repeat(40) })])).toBe(true));
+  it("rejects 51 items", () =>
+    expect(ok(Array.from({ length: 51 }, () => item()))).toBe(false));
+  it("accepts 50 items", () =>
+    expect(ok(Array.from({ length: 50 }, () => item()))).toBe(true));
+  it("accepts an empty price (half-typed)", () =>
+    expect(ok([item({ price: "" })])).toBe(true));
+  it('accepts a price of "." (half-typed)', () =>
+    expect(ok([item({ price: "." })])).toBe(true));
+  it("rejects a sharer outside 1 to 50", () => {
+    expect(ok([item({ sharedBy: [0] })])).toBe(false);
+    expect(ok([item({ sharedBy: [51] })])).toBe(false);
+  });
 });
 
 describe("peopleValueSchema", () => {
