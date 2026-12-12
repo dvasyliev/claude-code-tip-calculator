@@ -61,6 +61,15 @@ describe("HistoryList", () => {
     expect(screen.queryByText(/Pizza/)).not.toBeInTheDocument();
   });
 
+  it("Entry saved before this feature", () => {
+    render(<HistoryList entries={[e1]} onClear={vi.fn()} />);
+    const item = screen.getByRole("listitem");
+    expect(item).toHaveTextContent(
+      "Bill 50.00 · Tip 15% · 2 people · 28.75 each",
+    );
+    expect(item).not.toHaveTextContent(/item/i);
+  });
+
   it("Clear calls onClear", async () => {
     const onClear = vi.fn();
     render(<HistoryList entries={[e1]} onClear={onClear} />);

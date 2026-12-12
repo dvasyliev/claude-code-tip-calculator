@@ -511,6 +511,52 @@ describe("App – split by item", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("Add an item", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await fillItem(user, 1, "Pizza", "30");
+    await user.tab();
+    expect(screen.getAllByRole("group", { name: /Item/ })).toHaveLength(1);
+    expect(within(itemRow(1)).getByLabelText("Item name")).toHaveValue("Pizza");
+    expect(within(itemRow(1)).getByLabelText("Item price")).toHaveValue(
+      "30.00",
+    );
+    expect(sharer(1, 1)).toBeChecked();
+    expect(sharer(1, 2)).toBeChecked();
+    expect(getComputedValue("Bill").textContent).toBe("30.00");
+  });
+
+  it("Remove an item", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await addItem(user);
+    await fillItem(user, 1, "A", "1");
+    await fillItem(user, 2, "B", "2");
+    await user.click(
+      within(itemRow(1)).getByRole("button", { name: "Remove item" }),
+    );
+    expect(screen.getAllByRole("group", { name: /Item/ })).toHaveLength(1);
+    expect(within(itemRow(1)).getByLabelText("Item name")).toHaveValue("B");
+    expect(within(itemRow(1)).getByLabelText("Item price")).toHaveValue("2.00");
+    expect(getComputedValue("Bill").textContent).toBe("2.00");
+  });
+
+  it("Reset with items", async () => {
+    const { user } = setup();
+    await openSplit(user);
+    await addItem(user);
+    await fillItem(user, 1, "Pizza", "30");
+    await user.click(screen.getByRole("button", { name: /reset/i }));
+    expect(screen.queryByText("Number of people")).not.toBeInTheDocument();
+    await openSplit(user);
+    expect(screen.getByText(EMPTY_MESSAGE)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: /Item/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("lowering the people count removes missing people from items", async () => {
     const { user } = setup();
     await openSplit(user);
