@@ -89,3 +89,8 @@ Each entry: symptom, causes, and a check you can run yourself.
 ## A push gets through with failing tests
 
 - Another command runs after the tests and hides their exit code. Check: the test command is the last line of `.githooks/pre-push`.
+
+## A spec is out of date with the code
+
+- Code in `src/` changed, no change in `openspec/`. Check: `git status --short`.
+- Rule skips the change. Check: `.claude/rules/feature-workflow.md`. Fix: add it

@@ -3,7 +3,7 @@ import { itemListSchema } from "@/utils/validation";
 import type { HistoryEntry } from "./history.types";
 
 export const HISTORY_KEY = "tip-calculator-history";
-const HISTORY_LIMIT = 10;
+const HISTORY_LIMIT = 20;
 
 const EMPTY: HistoryEntry[] = [];
 const listeners = new Set<() => void>();

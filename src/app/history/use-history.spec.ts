@@ -38,14 +38,14 @@ describe("useHistory", () => {
     expect(stored()).toEqual([e2, e1]);
   });
 
-  it("keeps only the last 10", () => {
+  it("keeps only the last 20", () => {
     const { result } = renderHook(() => useHistory());
-    for (let bill = 1; bill <= 11; bill++) {
+    for (let bill = 1; bill <= 21; bill++) {
       act(() => result.current.add({ ...e1, bill }));
     }
-    expect(result.current.entries).toHaveLength(10);
-    expect(result.current.entries[0].bill).toBe(11);
-    expect(result.current.entries[9].bill).toBe(2);
+    expect(result.current.entries).toHaveLength(20);
+    expect(result.current.entries[0].bill).toBe(21);
+    expect(result.current.entries[19].bill).toBe(2);
   });
 
   it("clear empties the list and storage", () => {

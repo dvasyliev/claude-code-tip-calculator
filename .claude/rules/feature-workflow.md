@@ -2,6 +2,8 @@
 
 For every user-facing feature, go through the steps below in order. Work on `main`; no branches, worktrees or PRs, even when a skill suggests them.
 
+Every change of app behaviour, however small (a limit, a default, a message), goes through `/openspec-propose` before any edit in `src/`, so `openspec/` never falls behind the code.
+
 ## 1. Spec
 
 Start from the feature's spec, if the project keeps one (CLAUDE.md says where). Note what existing code is reused and what the feature replaces.
